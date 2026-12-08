@@ -1,6 +1,6 @@
 # Cardputer Zero Power Off (APPLaunch)
 
-A lightweight, zero-GUI **Power Off** tile for **M5Stack Cardputer Zero (Cardebian)** that triggers a clean software shutdown (`sudo /sbin/poweroff`) in seconds without opening a terminal or typing a password.
+A lightweight, zero-GUI **Power Off** tile for **M5Stack Cardputer Zero** that triggers a clean software shutdown (`sudo /sbin/poweroff`) in seconds without opening a terminal or typing a password.
 
 ## Why?
 Cardebian runs a full Linux `ext4` filesystem on a microSD card. Flipping the hardware power switch while the OS is still running cuts power mid-write and can corrupt system binaries on the SD card. Launching **Power Off** from APPLaunch flushes disk buffers (`sync`) and cleanly halts the Raspberry Pi Compute Module 0 first.
