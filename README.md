@@ -1,9 +1,9 @@
-# Cardputer Zero Power Off (APPLaunch)
+# CP0-off
 
-A lightweight, zero-GUI **Power Off** tile for **M5Stack Cardputer Zero** that triggers a clean software shutdown (`sudo /sbin/poweroff`) in seconds without opening a terminal or typing a password.
+A lightweight, zero-GUI **Power Off** tile for **M5Stack Cardputer Zero (APPLaunch)** that triggers a clean software shutdown (`sudo /sbin/poweroff`) in seconds without opening a terminal or typing a password.
 
 ## Why?
-Cardebian runs a full Linux `ext4` filesystem on a microSD card. Flipping the hardware power switch while the OS is still running cuts power mid-write and can corrupt system binaries on the SD card. Launching **Power Off** from APPLaunch flushes disk buffers (`sync`) and cleanly halts the Raspberry Pi Compute Module 0 first.
+The Cardputer Zero runs a full Linux `ext4` filesystem on a microSD card. Flipping the hardware power switch while the OS is still running cuts power mid-write and can corrupt system binaries on the SD card. Launching **Power Off** from APPLaunch flushes disk buffers (`sync`) and cleanly halts the Raspberry Pi Compute Module 0 first.
 
 ## Included Files
 - `power-off.desktop` — APPLaunch entry installed to `/usr/share/APPLaunch/applications/`
@@ -14,13 +14,13 @@ Cardebian runs a full Linux `ext4` filesystem on a microSD card. Flipping the ha
 - `generate_icon.py` — Optional Pillow script to regenerate `power-off.png`
 
 ## Installation
-1. Copy the folder to your Cardputer Zero (or clone this repo on the device):
+1. Clone this repository onto your Cardputer Zero over SSH (or copy the `CP0-off` folder to `~/`):
    ```bash
-   scp -r cardputer-zero-poweroff <user>@<cardputer-ip>:~/
+   git clone [https://github.com/Hyp0t3nu53/CP0-off.git](https://github.com/Hyp0t3nu53/CP0-off.git) ~/CP0-off
    ```
-2. Run the installer over SSH:
+2. Run the installer:
    ```bash
-   cd ~/cardputer-zero-poweroff
+   cd ~/CP0-off
    chmod +x install.sh uninstall.sh poweroff.sh
    bash install.sh
    ```
@@ -33,5 +33,5 @@ Cardebian runs a full Linux `ext4` filesystem on a microSD card. Flipping the ha
 
 ## Uninstall
 ```bash
-bash ~/cardputer-zero-poweroff/uninstall.sh
+bash ~/CP0-off/uninstall.sh
 ```
