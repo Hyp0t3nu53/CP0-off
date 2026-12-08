@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Power Off
+Comment=Cleanly shut down Cardebian
+Exec=/usr/share/APPLaunch/apps/power-off/poweroff.sh
+Icon=share/images/power-off.png
+Terminal=false
+Categories=Utility;
+StartupNotify=false
