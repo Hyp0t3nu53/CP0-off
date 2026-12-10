@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PKG_NAME="cp0-off"
 APP_ID="power-off"
 VERSION="1.2.0"
-ARCH="arm64"
+ARCH="all"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_DIR="$(mktemp -d)"
 
@@ -19,7 +20,7 @@ cp "${SCRIPT_DIR}/power-off.png" "${PKG_DIR}/usr/share/APPLaunch/share/images/po
 chmod 0755 "${PKG_DIR}/usr/share/APPLaunch/apps/${APP_ID}/poweroff.sh"
 
 cat << EOF > "${PKG_DIR}/DEBIAN/control"
-Package: ${APP_ID}
+Package: ${PKG_NAME}
 Version: ${VERSION}
 Section: utils
 Priority: optional
@@ -30,7 +31,7 @@ Description: Fast SD-safe Power Off app for M5Stack CardputerZero
  in parallel, and caps shutdown time at ~3-4.5 seconds without SD corruption.
 EOF
 
-OUT_DEB="${SCRIPT_DIR}/${APP_ID}_${VERSION}_${ARCH}.deb"
+OUT_DEB="${SCRIPT_DIR}/${PKG_NAME}_${VERSION}_${ARCH}.deb"
 dpkg-deb --build --root-owner-group "${PKG_DIR}" "${OUT_DEB}"
 rm -rf "${PKG_DIR}"
 echo "Built ${OUT_DEB}"
