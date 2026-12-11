@@ -1,39 +1,68 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# CP0-off 1.2.2 - zero-GUI, SD-safe, fast power off for M5Stack CardputerZero.
+# Installed at /usr/share/APPLaunch/apps/power-off/poweroff.sh
+#
+# Never draws to the display, never SIGKILLs the launcher, never uses
+# `poweroff -f` / SysRq-o (the m5ioe1 power cut happens in systemd-shutdown).
 
-# 1. Elevate to root (passwordless sudo on stock Cardebian)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+INSTALLED=/usr/share/APPLaunch/apps/power-off/poweroff.sh
+DROPIN_DIR=/etc/systemd/system.conf.d
+DROPIN=$DROPIN_DIR/10-fast-shutdown.conf
+TAG=cp0-off
+
+log() { logger -t "$TAG" -- "$*" >/dev/null 2>&1 || true; }
+
+# ---------------------------------------------------------------------------
+# Stage 1: launched by APPLaunch as a normal user with no TTY -> become root.
+# `sudo -n` can never block on a password prompt.
+# ---------------------------------------------------------------------------
 if [ "$(id -u)" -ne 0 ]; then
-  exec sudo -n "$0" "$@" 2>/dev/null || exec sudo "$0" "$@"
+    sudo -n "$INSTALLED" </dev/null >/dev/null 2>&1 && exit 0
+    # Fallback: logind/polkit lets the active local-session user power off.
+    log "sudo -n failed; falling back to polkit poweroff"
+    systemctl --no-block poweroff </dev/null >/dev/null 2>&1 && { sleep 30; exit 0; }
+    exit 1
 fi
 
-# 2. Detach into a new session so closing the launcher never kills this script
-if [ "${CP0_DETACHED:-0}" != "1" ]; then
-  exec setsid env CP0_DETACHED=1 "$0" "$@" </dev/null >/dev/null 2>&1
+# ---------------------------------------------------------------------------
+# Stage 2: running as root. Ignore double taps.
+# ---------------------------------------------------------------------------
+exec 9>/run/cp0-off.lock
+flock -n 9 || exit 0
+exec </dev/null >/dev/null 2>&1
+
+log "power off requested"
+
+# 1. Cap per-unit stop timeouts so a stuck service can't stall shutdown.
+#    (Shipped in the .deb; self-heals here if the file was removed.)
+if [ "$(systemctl show -P DefaultTimeoutStopUSec 2>/dev/null)" != "2s" ]; then
+    if [ ! -f "$DROPIN" ]; then
+        mkdir -p "$DROPIN_DIR"
+        printf '[Manager]\nDefaultTimeoutStopSec=2s\n' > "$DROPIN"
+    fi
+    timeout 5 systemctl daemon-reexec || true
 fi
 
-# 3. Cap systemd service stop timeout at 3s
-if [ ! -f /etc/systemd/system.conf.d/10-fast-shutdown.conf ]; then
-  mkdir -p /etc/systemd/system.conf.d
-  printf "[Manager]\nDefaultTimeoutStopSec=3s\n" > /etc/systemd/system.conf.d/10-fast-shutdown.conf
-  systemctl daemon-reexec >/dev/null 2>&1 || true
+# 2. Ask slow network/radio daemons to stop; never wait for them.
+systemctl --no-block stop \
+    tailscaled wpa_supplicant bluetooth avahi-daemon \
+    NetworkManager ModemManager || true
+
+# 3. Flush write buffers. Bounded so a flaky card can't hang us forever;
+#    systemd syncs again during its own shutdown.
+timeout 15 sync || true
+
+# 4. Shut down through systemd ONLY (systemd-shutdown triggers the hardware
+#    power cut and blanks the LCD/backlight). Fallbacks also go via systemd.
+if systemctl --no-block --ignore-inhibitors poweroff \
+   || systemctl --no-block poweroff \
+   || shutdown -P now; then
+    # Keep this process (and so the launcher) parked until systemd takes
+    # the system down, so nothing redraws in the meantime.
+    sleep 30
+    exit 0
 fi
 
-# 4. Ask user apps & launcher to close cleanly, then force-kill after 0.25s
-USER_PIDS=$(ps -eo uid=,pid= | awk '$1 >= 1000 && $1 < 65534 {print $2}')
-[ -n "$USER_PIDS" ] && kill -TERM $USER_PIDS 2>/dev/null || true
-pkill -TERM -f "M5CardputerZero|czctl|cz-deck|uxplay|qemu-system" 2>/dev/null || true
-systemctl stop --no-block tailscaled wpa_supplicant bluetooth avahi-daemon NetworkManager ModemManager >/dev/null 2>&1 || true
-
-sleep 0.25
-USER_PIDS=$(ps -eo uid=,pid= | awk '$1 >= 1000 && $1 < 65534 {print $2}')
-[ -n "$USER_PIDS" ] && kill -KILL $USER_PIDS 2>/dev/null || true
-pkill -KILL -f "M5CardputerZero|czctl|cz-deck|uxplay|qemu-system" 2>/dev/null || true
-
-# 5. Flush SD card write buffers before triggering hardware poweroff
-sync
-
-# 6. Fallback: single --force jumps straight to systemd-shutdown (keeps M5IOE1 power-cut hooks intact)
-nohup /bin/sh -c 'sleep 3.5; sync; systemctl poweroff --force' >/dev/null 2>&1 &
-
-# 7. Run clean systemd poweroff so m5ioe1 / powerfail_suo cuts board power
-exec systemctl poweroff --no-block
+log "all poweroff attempts failed"
+exit 1
