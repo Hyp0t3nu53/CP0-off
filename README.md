@@ -1,52 +1,42 @@
 # CP0-off
 
-A lightweight, zero-GUI **Power Off** tile for **M5Stack Cardputer Zero (APPLaunch)** that triggers a clean software shutdown in seconds without opening a terminal or typing a password.
+A zero-GUI **Power Off** tile for the **M5Stack CardputerZero** (APPLaunch). It syncs the microSD card and shuts down through systemd in about 2 seconds, with nothing drawn on screen.
 
-## Why?
-The Cardputer Zero runs a full Linux `ext4` filesystem on a microSD card. Flipping the hardware power switch while the OS is still running cuts power mid-write and can corrupt system binaries on the SD card. Launching **Power Off** from APPLaunch flushes disk buffers (`sync`) and cleanly halts the Raspberry Pi Compute Module 0 first.
+## How it works
+1. APPLaunch runs `poweroff.sh`, which re-runs itself as root with `sudo -n` (never prompts).
+2. It stops slow network/radio daemons without waiting, runs `sync`, then calls `systemctl poweroff`.
+3. systemd-shutdown does the hardware power cut, so the screen and backlight turn off with it.
 
-## Included Files
-- `power-off.desktop` — APPLaunch entry installed to `/usr/share/APPLaunch/applications/`
-- `poweroff.sh` — Flushes disk buffers (`sync`) and triggers a clean shutdown via `sudo -n /sbin/poweroff` (with `systemctl` and `loginctl` fallbacks)
-- `power-off.png` — 100x100 dark-mode squircle icon with a red power symbol (`share/images/power-off.png`)
-- `install.sh` — Installs files into `/usr/share/APPLaunch/` and configures validated `sudoers` rules
-- `uninstall.sh` — Removes all installed files and `sudoers` rules
-- `build-deb.sh` — Builds a Store-compatible `.deb` package (`cp0-off_<version>_all.deb`)
-- `generate_icon.py` — Optional Pillow script to regenerate `power-off.png`
+It deliberately never uses `poweroff -f` or SysRq, and never force-kills the launcher.
 
-## Installation
-
-### Option 1: App Store / `.deb` Package
-Install directly from the **Cardputer Zero App Store**, or download the `.deb` from [Releases](https://github.com/Hyp0t3nu53/CP0-off/releases) and run:
+## Install
+Recommended: install `cp0-off` from the cardputer.cc store (app `0OFF`), or from a release:
 ```bash
-sudo dpkg -i cp0-off_1.0.0_all.deb
+sudo apt install -y ./cp0-off_1.2.2_all.deb
+```
+From source:
+```bash
+git clone https://github.com/Hyp0t3nu53/CP0-off.git ~/CP0-off
+cd ~/CP0-off && bash install.sh
 ```
 
-### Option 2: Install from Source
-1. Clone this repository onto your Cardputer Zero over SSH:
-   ```bash
-   git clone [https://github.com/Hyp0t3nu53/CP0-off.git](https://github.com/Hyp0t3nu53/CP0-off.git) ~/CP0-off
-   ```
-2. Run the installer:
-   ```bash
-   cd ~/CP0-off
-   chmod +x install.sh uninstall.sh poweroff.sh
-   bash install.sh
-   ```
-3. Reboot once (`sudo reboot`) so APPLaunch loads the new **Power Off** tile.
+## Build the .deb
+```bash
+bash build-deb.sh 1.2.2     # -> cp0-off_1.2.2_all.deb
+```
+Package name `cp0-off` and architecture `all` must not change (store compatibility).
+
+## Installed files
+- `/usr/share/APPLaunch/apps/power-off/poweroff.sh`
+- `/usr/share/APPLaunch/applications/power-off.desktop`
+- `/usr/share/APPLaunch/share/images/power-off.png`
+- `/etc/sudoers.d/cp0-off` (passwordless sudo for that one script)
+- `/etc/systemd/system.conf.d/10-fast-shutdown.conf` (`DefaultTimeoutStopSec=2s`)
 
 ## Usage
-1. Select **Power Off** in APPLaunch.
-2. Wait ~10 seconds after the screen goes dark for the CM0 and SD card to finish halting.
-3. Flip the physical power switch off to disconnect battery power.
+Tap **Power Off** in APPLaunch. The device turns itself off in about 2 seconds.
 
 ## Uninstall
-If installed via `.deb` / App Store:
 ```bash
-sudo dpkg -r cp0-off
-```
-
-If installed via `install.sh`:
-```bash
-bash ~/CP0-off/uninstall.sh
+bash uninstall.sh
 ```
