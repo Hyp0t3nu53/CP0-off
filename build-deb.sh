@@ -1,37 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PKG_NAME="cp0-off"
-APP_ID="power-off"
-VERSION="1.2.0"
-ARCH="all"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_DIR="$(mktemp -d)"
 
 mkdir -p "${PKG_DIR}/DEBIAN"
-mkdir -p "${PKG_DIR}/usr/share/APPLaunch/apps/${APP_ID}"
+mkdir -p "${PKG_DIR}/usr/share/APPLaunch/apps/power-off"
 mkdir -p "${PKG_DIR}/usr/share/APPLaunch/applications"
 mkdir -p "${PKG_DIR}/usr/share/APPLaunch/share/images"
 
-cp "${SCRIPT_DIR}/poweroff.sh" "${PKG_DIR}/usr/share/APPLaunch/apps/${APP_ID}/poweroff.sh"
+cp "${SCRIPT_DIR}/poweroff.sh" "${PKG_DIR}/usr/share/APPLaunch/apps/power-off/poweroff.sh"
 cp "${SCRIPT_DIR}/power-off.desktop" "${PKG_DIR}/usr/share/APPLaunch/applications/power-off.desktop"
 cp "${SCRIPT_DIR}/power-off.png" "${PKG_DIR}/usr/share/APPLaunch/share/images/power-off.png"
 
-chmod 0755 "${PKG_DIR}/usr/share/APPLaunch/apps/${APP_ID}/poweroff.sh"
+chmod 0755 "${PKG_DIR}/usr/share/APPLaunch/apps/power-off/poweroff.sh"
 
-cat << EOF > "${PKG_DIR}/DEBIAN/control"
-Package: ${PKG_NAME}
-Version: ${VERSION}
+cat << 'EOF' > "${PKG_DIR}/DEBIAN/control"
+Package: cp0-off
+Version: 1.2.1
 Section: utils
 Priority: optional
-Architecture: ${ARCH}
+Architecture: all
 Maintainer: Hyp0t3nu53
-Description: Fast SD-safe Power Off app for M5Stack CardputerZero
- Renders instant /dev/fb0 feedback, pre-flushes SD buffers, stops network daemons
- in parallel, and caps shutdown time at ~3-4.5 seconds without SD corruption.
+Description: Instant zero-GUI, SD-safe Power Off app for M5Stack CardputerZero
+ Force-closes running apps, flushes SD buffers, remounts filesystems read-only
+ via SysRq, and powers off in under 1 second without SD card corruption.
 EOF
 
-OUT_DEB="${SCRIPT_DIR}/${PKG_NAME}_${VERSION}_${ARCH}.deb"
+OUT_DEB="${SCRIPT_DIR}/cp0-off_1.2.1_all.deb"
 dpkg-deb --build --root-owner-group "${PKG_DIR}" "${OUT_DEB}"
 rm -rf "${PKG_DIR}"
 echo "Built ${OUT_DEB}"
