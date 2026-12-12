@@ -29,15 +29,20 @@ cd ~/CP0-off && bash install.sh
 ## Build the .deb
 ```bash
 bash build-deb.sh 1.2.3                  # -> cp0-off_1.2.3_all.deb
-WITH_SUDOERS=0 bash build-deb.sh 1.2.3   # without /etc/sudoers.d/cp0-off
 ```
 Package name `cp0-off` and architecture `all` must not change (store compatibility).
+
+## Passwordless sudo
+The store does not allow packages to ship sudoers files, so CP0-off relies on the device user already having passwordless `sudo` (the Cardebian default). If `sudo -n true` asks for a password on your device, add this once:
+```bash
+echo 'ALL ALL=(ALL) NOPASSWD: /usr/share/APPLaunch/apps/power-off/poweroff.sh' | sudo tee /etc/sudoers.d/cp0-off
+sudo chmod 0440 /etc/sudoers.d/cp0-off
+```
 
 ## Installed files
 - `/usr/share/APPLaunch/apps/power-off/poweroff.sh`
 - `/usr/share/APPLaunch/applications/power-off.desktop`
 - `/usr/share/APPLaunch/share/images/power-off.png`
-- `/etc/sudoers.d/cp0-off` (passwordless sudo for that one script)
 
 ## Uninstall
 ```bash
