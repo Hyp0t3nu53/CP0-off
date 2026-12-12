@@ -1,18 +1,24 @@
 # CP0-off
 
-A zero-GUI **Power Off** tile for the **M5Stack CardputerZero** (APPLaunch). It syncs the microSD card and shuts down through systemd in about 2 seconds, with nothing drawn on screen.
+A zero-GUI **Power Off** tile for the **M5Stack CardputerZero** (APPLaunch, stock Cardebian firmware).
+Tap it and the device shuts down through systemd with nothing drawn on screen.
 
-## How it works
+## Firmware support
+| Firmware | What the tile does |
+|---|---|
+| Stock Cardebian / APPLaunch | Powers off: systemd stops services, syncs and unmounts the card, then cuts the power |
+| Gh0st OS | Shows a notice and exits. Gh0st OS powers off with the **side switch** only (apps have no root, and a software power off would halt with the power still on) |
+
+## How it works (stock)
 1. APPLaunch runs `poweroff.sh`, which re-runs itself as root with `sudo -n` (never prompts).
-2. It stops slow network/radio daemons without waiting, runs `sync`, then calls `systemctl poweroff`.
-3. systemd-shutdown does the hardware power cut, so the screen and backlight turn off with it.
+2. It runs `systemctl poweroff`. systemd-shutdown does the hardware power cut, so the screen and backlight turn off with it.
 
-It deliberately never uses `poweroff -f` or SysRq, and never force-kills the launcher.
+It deliberately never uses `poweroff -f` or SysRq (that halts the CPU with the LCD and backlight still on), and never force-kills the launcher.
 
 ## Install
 Recommended: install `cp0-off` from the cardputer.cc store (app `0OFF`), or from a release:
 ```bash
-sudo apt install -y ./cp0-off_1.2.2_all.deb
+sudo apt install -y ./cp0-off_1.2.3_all.deb
 ```
 From source:
 ```bash
@@ -22,7 +28,8 @@ cd ~/CP0-off && bash install.sh
 
 ## Build the .deb
 ```bash
-bash build-deb.sh 1.2.2     # -> cp0-off_1.2.2_all.deb
+bash build-deb.sh 1.2.3                  # -> cp0-off_1.2.3_all.deb
+WITH_SUDOERS=0 bash build-deb.sh 1.2.3   # without /etc/sudoers.d/cp0-off
 ```
 Package name `cp0-off` and architecture `all` must not change (store compatibility).
 
@@ -31,10 +38,6 @@ Package name `cp0-off` and architecture `all` must not change (store compatibili
 - `/usr/share/APPLaunch/applications/power-off.desktop`
 - `/usr/share/APPLaunch/share/images/power-off.png`
 - `/etc/sudoers.d/cp0-off` (passwordless sudo for that one script)
-- `/etc/systemd/system.conf.d/10-fast-shutdown.conf` (`DefaultTimeoutStopSec=2s`)
-
-## Usage
-Tap **Power Off** in APPLaunch. The device turns itself off in about 2 seconds.
 
 ## Uninstall
 ```bash
